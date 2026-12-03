@@ -1,0 +1,30 @@
+[
+  {
+    "name": "honey",
+    "age": 25,
+    "Phone": 2564,
+    "email": "",
+    "pin": 1235,
+    "accountNo.": "d67#8q",
+    "balance": 0
+  },
+  {
+    "name": "sachin",
+    "age": 26,
+    "Phone": 568465,
+    "email": "",
+    "pin": 3456,
+    "accountNo.": "qc43#9",
+    "balance": 8000
+  },
+  {
+    "name": "Divyadeep",
+    "age": 25,
+    "Phone": 8830829214,
+    "email": "divyadeep0025@gmail.com",
+    "pin": 1234,
+    "accountNo.": "18v%1s",
+    "balance": 0,
+    "transactions": []
+  }
+]
