@@ -34,7 +34,23 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"], .stApp { font-family: 'Poppins', sans-serif; }
-#MainMenu, footer, header[data-testid="stHeader"] { visibility: hidden; height: 0; }
+#MainMenu, footer { visibility: hidden; height: 0; }
+
+/* Keep the header (it holds the "open sidebar" button), but make it invisible */
+header[data-testid="stHeader"] { background: transparent !important; }
+[data-testid="stToolbarActions"], [data-testid="stAppDeployButton"],
+[data-testid="stMainMenu"], [data-testid="stDecoration"] { display: none !important; }
+
+/* "Open sidebar" button: always visible (selectors cover old and new Streamlit versions) */
+[data-testid="stExpandSidebarButton"],
+[data-testid="stSidebarCollapsedControl"],
+[data-testid="collapsedControl"] {
+    visibility: visible !important; opacity: 1 !important;
+    background: #4f46e5 !important; border-radius: 10px !important;
+}
+[data-testid="stExpandSidebarButton"] *,
+[data-testid="stSidebarCollapsedControl"] *,
+[data-testid="collapsedControl"] * { color: #ffffff !important; fill: #ffffff !important; }
 .block-container { padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1150px; }
 
 .stApp {
@@ -163,6 +179,20 @@ section[data-testid="stSidebar"] *, .hero *, .bank-card *, .brand .name { color:
 .success-box, .success-box * { color: #065f46 !important; }
 .stButton > button, .stFormSubmitButton > button,
 .stButton > button *, .stFormSubmitButton > button * { color: #ffffff !important; }
+/* ---- Pop-ups: light background, dark text ---- */
+[data-testid="stToast"], [data-baseweb="toast"],
+[data-testid="stTooltipContent"],
+[data-baseweb="popover"] > div, [data-baseweb="menu"],
+div[role="dialog"] {
+    background: #ffffff !important;
+    color: #0f172a !important;
+}
+[data-testid="stToast"] {
+    border: 1.5px solid #6366f1 !important;
+    box-shadow: 0 12px 30px rgba(15,23,42,.18) !important;
+}
+[data-testid="stToast"] *, [data-testid="stTooltipContent"] *,
+[data-baseweb="menu"] *, div[role="dialog"] * { color: #0f172a !important; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)

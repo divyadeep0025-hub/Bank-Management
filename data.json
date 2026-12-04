@@ -9,10 +9,10 @@
     "balance": 0
   },
   {
-    "name": "sachin",
+    "name": "Sachin",
     "age": 26,
-    "Phone": 568465,
-    "email": "",
+    "Phone": 8564845482,
+    "email": "sachin00@gmail.com",
     "pin": 3456,
     "accountNo.": "qc43#9",
     "balance": 8000
@@ -24,7 +24,14 @@
     "email": "divyadeep0025@gmail.com",
     "pin": 1234,
     "accountNo.": "18v%1s",
-    "balance": 0,
-    "transactions": []
+    "balance": 5000,
+    "transactions": [
+      {
+        "time": "04 Dec 2026, 02:41 PM",
+        "type": "Deposit",
+        "amount": 5000,
+        "balance": 5000
+      }
+    ]
   }
 ]
