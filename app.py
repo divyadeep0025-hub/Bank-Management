@@ -3,6 +3,7 @@ Sasta Bank - Streamlit banking app
 Run with:  streamlit run app.py
 Data is stored in data.json (same format as the original console version).
 """
+import hmac
 import html
 import json
 import os
@@ -267,6 +268,8 @@ def valid_email(s):
 st.session_state.setdefault("page", "Home")
 st.session_state.setdefault("account_no", None)
 st.session_state.setdefault("new_account", None)
+st.session_state.setdefault("is_master", False)
+st.session_state.setdefault("master_fails", 0)
 
 
 def current_user(data):
@@ -283,6 +286,102 @@ def current_user(data):
 def go(page):
     st.session_state.page = page
     st.rerun()
+
+
+# --------------------------------------------------------------------------
+# Master (admin) access
+# --------------------------------------------------------------------------
+def master_setting(key, env_name, default=""):
+    """Read from .streamlit/secrets.toml first, then from an environment variable."""
+    try:
+        if key in st.secrets:
+            return str(st.secrets[key])
+    except Exception:  # no secrets.toml file
+        pass
+    return os.environ.get(env_name, default)
+
+
+def page_master_login():
+    st.markdown("## 🛡️ Master login")
+    st.caption("For authorised bank staff only.")
+    real_user = master_setting("master_username", "SASTA_MASTER_USERNAME", "master")
+    real_pass = master_setting("master_password", "SASTA_MASTER_PASSWORD")
+    if not real_pass:
+        st.error("Master access is not set up. Add master_password to .streamlit/secrets.toml and restart the app.")
+        return
+    if st.session_state.master_fails >= 5:
+        st.error("Too many wrong attempts. Master login is locked for this session.")
+        return
+    with st.form("master_form", clear_on_submit=True):
+        username = st.text_input("Master username")
+        password = st.text_input("Master password", type="password")
+        ok = st.form_submit_button("Login as master")
+    if ok:
+        user_ok = hmac.compare_digest(username.strip().encode(), real_user.encode())
+        pass_ok = hmac.compare_digest(password.encode(), real_pass.encode())
+        if user_ok and pass_ok:
+            st.session_state.is_master = True
+            st.session_state.account_no = None
+            st.session_state.master_fails = 0
+            go("Admin Panel")
+        else:
+            st.session_state.master_fails += 1
+            st.error("Invalid master username or password.")
+
+
+def customer_row(u):
+    """Everything about a customer except the PIN, which stays private."""
+    return {
+        "Name": str(u.get("name", "")),
+        "Account no.": str(u.get("accountNo.", "")),
+        "Age": u.get("age"),
+        "Phone": str(u.get("Phone", "")),
+        "Email": str(u.get("email", "")),
+        "Balance": u.get("balance", 0),
+        "Transactions": len(u.get("transactions", [])),
+    }
+
+
+def page_admin(data):
+    if not st.session_state.is_master:  # second check: never show data without master login
+        page_master_login()
+        return
+    st.markdown("## 🛡️ Admin panel")
+    c1, c2 = st.columns(2)
+    c1.metric("Total customers", len(data))
+    c2.metric("Total balance", money(sum(u.get("balance", 0) for u in data)))
+    if not data:
+        st.info("No customers yet.")
+        return
+
+    query = st.text_input("Search by name, account number, phone or email").strip().lower()
+    matches = [
+        u for u in data
+        if any(query in str(u.get(k, "")).lower() for k in ("name", "accountNo.", "Phone", "email"))
+    ]
+    if not matches:
+        st.warning("No customer matches your search.")
+        return
+
+    st.markdown("#### 👥 All customers")
+    st.dataframe([customer_row(u) for u in matches], use_container_width=True, hide_index=True)
+
+    st.markdown("#### 🔎 Customer details")
+    i = st.selectbox(
+        "Select a customer",
+        range(len(matches)),
+        format_func=lambda n: f"{matches[n].get('name')} ({matches[n].get('accountNo.')})",
+    )
+    chosen = matches[i]
+    st.dataframe(
+        [{"Field": k, "Value": str(v)} for k, v in customer_row(chosen).items()],
+        use_container_width=True, hide_index=True,
+    )
+    tx = chosen.get("transactions", [])
+    if tx:
+        st.dataframe(list(reversed(tx)), use_container_width=True, hide_index=True)
+    else:
+        st.info("This customer has no transactions yet.")
 
 
 # --------------------------------------------------------------------------
@@ -309,7 +408,9 @@ def sidebar(data, user):
             <div><div class="name">{BANK_NAME}</div><div class="tag">{TAGLINE}</div></div></div>""",
             unsafe_allow_html=True,
         )
-        if user:
+        if st.session_state.is_master:
+            options = ["Home", "Admin Panel"]
+        elif user:
             options = ["Home", "My Account"]
             st.markdown(
                 f"""<div class="side-user">👋 Welcome back<br>
@@ -318,7 +419,7 @@ def sidebar(data, user):
                 unsafe_allow_html=True,
             )
         else:
-            options = ["Home", "Open Account", "Login"]
+            options = ["Home", "Open Account", "Login", "Master Login"]
 
         if st.session_state.page not in options:
             st.session_state.page = "Home"
@@ -332,10 +433,11 @@ def sidebar(data, user):
             st.session_state.page = choice
             st.rerun()
 
-        if user:
+        if user or st.session_state.is_master:
             st.write("")
             if st.button("🚪 Logout", use_container_width=True):
                 st.session_state.account_no = None
+                st.session_state.is_master = False
                 go("Home")
         st.markdown("---")
         st.caption("🔒 Demo app: data is stored locally in data.json.")
@@ -379,7 +481,7 @@ def page_home(data, user):
             unsafe_allow_html=True,
         )
     st.write("")
-    if not user:
+    if not user and not st.session_state.is_master:
         a, b, _ = st.columns([1, 1, 3])
         if a.button("Open account", use_container_width=True):
             go("Open Account")
@@ -622,6 +724,10 @@ def main():
     page = st.session_state.page
     if page == "Home":
         page_home(data, user)
+    elif page == "Admin Panel":
+        page_admin(data)
+    elif page == "Master Login":
+        page_master_login()
     elif page == "Open Account":
         page_open_account(data)
     elif page == "Login":
