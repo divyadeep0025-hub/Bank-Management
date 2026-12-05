@@ -260,7 +260,7 @@ def generate_account(existing):
 def find_user(data, account_no, pin):
     account_no = account_no.strip()
     for u in data:
-        if u.get("accountNo.") == account_no and str(u.get("pin")) == str(pin).strip():
+        if u.get("accountNo.") == account_no and str(u.get("pin")).zfill(4) == str(pin).strip():
             return u
     return None
 
@@ -352,7 +352,7 @@ def page_master_login():
 
 
 def customer_row(u):
-    """Everything about a customer except the PIN, which stays private."""
+    """Customer fields for the table. PIN is added only when the admin asks to see it."""
     return {
         "Name": str(u.get("name", "")),
         "Account no.": str(u.get("accountNo.", "")),
@@ -385,8 +385,14 @@ def page_admin(data):
         st.warning("No customer matches your search.")
         return
 
+    show_pin = st.toggle("👁️ Show PINs", value=False)
+
+    def admin_row(u):
+        pin = str(u.get("pin", "")).zfill(4) if show_pin else "••••"
+        return {**customer_row(u), "PIN": pin}
+
     st.markdown("#### 👥 All customers")
-    st.dataframe([customer_row(u) for u in matches], use_container_width=True, hide_index=True)
+    st.dataframe([admin_row(u) for u in matches], use_container_width=True, hide_index=True)
 
     st.markdown("#### 🔎 Customer details")
     i = st.selectbox(
@@ -396,7 +402,7 @@ def page_admin(data):
     )
     chosen = matches[i]
     st.dataframe(
-        [{"Field": k, "Value": str(v)} for k, v in customer_row(chosen).items()],
+        [{"Field": k, "Value": str(v)} for k, v in admin_row(chosen).items()],
         use_container_width=True, hide_index=True,
     )
     tx = chosen.get("transactions", [])
@@ -710,7 +716,7 @@ def tab_delete(data, user):
     sure = st.checkbox("I understand and want to delete my account")
     pin = st.text_input("Enter PIN to confirm", type="password", max_chars=4, key="del_pin")
     if st.button("Delete my account", disabled=not sure):
-        if str(user["pin"]) == pin.strip():
+        if str(user["pin"]).zfill(4) == pin.strip():
             data.remove(user)
             save_data(data)
             st.session_state.account_no = None
