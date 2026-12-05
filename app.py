@@ -194,6 +194,28 @@ div[role="dialog"] {
 }
 [data-testid="stToast"] *, [data-testid="stTooltipContent"] *,
 [data-baseweb="menu"] *, div[role="dialog"] * { color: #0f172a !important; }
+
+/* ---- Admin panel: formal navy on white, with hover effects ---- */
+[data-testid="stMetric"] {
+    background:#ffffff; border:1px solid #cbd5e1; border-left:5px solid #1d4ed8;
+    border-radius:14px; padding:16px 20px; box-shadow:0 8px 20px rgba(15,23,42,.06);
+    transition:all .2s ease;
+}
+[data-testid="stMetric"]:hover { transform:translateY(-3px); box-shadow:0 14px 28px rgba(29,78,216,.18); }
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] * { color:#475569 !important; }
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] * { color:#0f172a !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"] > div {
+    background:#ffffff !important; border:1.5px solid #94a3b8 !important; border-radius:12px !important;
+}
+[data-testid="stSelectbox"] [data-baseweb="select"] * { color:#0f172a !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"] > div:hover { border-color:#1d4ed8 !important; }
+[role="listbox"], [role="option"] { background:#ffffff !important; color:#0f172a !important; }
+[role="option"]:hover, [role="option"][aria-selected="true"] { background:#dbeafe !important; }
+[data-testid="stDataFrame"] {
+    border:1px solid #cbd5e1; border-radius:12px; overflow:hidden;
+    box-shadow:0 8px 20px rgba(15,23,42,.06); transition:box-shadow .2s ease;
+}
+[data-testid="stDataFrame"]:hover { box-shadow:0 12px 26px rgba(29,78,216,.18); }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
