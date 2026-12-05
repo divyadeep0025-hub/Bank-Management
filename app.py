@@ -216,6 +216,19 @@ div[role="dialog"] {
     box-shadow:0 8px 20px rgba(15,23,42,.06); transition:box-shadow .2s ease;
 }
 [data-testid="stDataFrame"]:hover { box-shadow:0 12px 26px rgba(29,78,216,.18); }
+
+/* ---- Master login ---- */
+.master-hero {
+    text-align:center; padding:30px 24px; border-radius:22px; margin-bottom:18px;
+    background:linear-gradient(135deg,#0f172a,#1e3a8a);
+    box-shadow:0 18px 40px rgba(30,58,138,.30);
+}
+.master-hero .ico { font-size:46px; }
+.master-hero .title { font-size:28px; font-weight:800; margin:6px 0; }
+.master-hero, .master-hero .title { color:#ffffff !important; }
+.master-hero .sub { color:#dbeafe !important; font-size:14px; }
+[data-testid="stTextInput"] [data-baseweb="input"] button { background:#ffffff !important; }
+[data-testid="stTextInput"] [data-baseweb="input"] button svg { color:#1e3a8a !important; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -324,8 +337,18 @@ def master_setting(key, env_name, default=""):
 
 
 def page_master_login():
-    st.markdown("## 🛡️ Master login")
-    st.caption("For authorised bank staff only.")
+    _, mid, _ = st.columns([1, 1.6, 1])
+    with mid:
+        master_login_box()
+
+
+def master_login_box():
+    st.markdown(
+        """<div class="master-hero"><div class="ico">🛡️</div>
+        <div class="title">Master Login</div>
+        <div class="sub">For authorised bank staff only</div></div>""",
+        unsafe_allow_html=True,
+    )
     real_user = master_setting("master_username", "SASTA_MASTER_USERNAME", "master")
     real_pass = master_setting("master_password", "SASTA_MASTER_PASSWORD")
     if not real_pass:
@@ -335,9 +358,9 @@ def page_master_login():
         st.error("Too many wrong attempts. Master login is locked for this session.")
         return
     with st.form("master_form", clear_on_submit=True):
-        username = st.text_input("Master username")
-        password = st.text_input("Master password", type="password")
-        ok = st.form_submit_button("Login as master")
+        username = st.text_input("👤 Master username", placeholder="Enter username")
+        password = st.text_input("🔑 Master password", type="password", placeholder="Enter password")
+        ok = st.form_submit_button("🔓 Login as master", use_container_width=True)
     if ok:
         user_ok = hmac.compare_digest(username.strip().encode(), real_user.encode())
         pass_ok = hmac.compare_digest(password.encode(), real_pass.encode())
